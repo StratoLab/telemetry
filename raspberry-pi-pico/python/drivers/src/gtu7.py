@@ -23,7 +23,8 @@ class GTU7 :
         Returns
         -------
         list
-            a list of GPS GPGGA data ordered by [gps_time, latitude, longitude, num_satellites]
+            a list of GPS GPGGA data ordered by [gps_time, latitude, longitude, num_satellites].
+            Latitude and longitude are in decimal degrees (negative = South/West).
         """
         
         if not timeout: timeout = self.timeout
@@ -33,8 +34,8 @@ class GTU7 :
         while True:
             if fake :
                 return [self.__stringifyFakeTime(utime.localtime(time.time())),
-                        4026.774,
-                        -8902.08,
+                        40.446233,
+                        -89.034667,
                         random.randint(6,9)]
             
             self.buff = str(self.uart.readline())
@@ -46,8 +47,7 @@ class GTU7 :
             if (parts[0] == "b'$GPGGA" and len(parts) == 15) :
                 #print(parts)
                 try:
-                    #latitude = self.__convertToDegree(parts[2])
-                    latitude = parts[2]
+                    latitude = self.__convertToDegree(parts[2])
                 except:
                     latitude = parts[2]
 
@@ -55,8 +55,7 @@ class GTU7 :
                     latitude = '-' + latitude
 
                 try:
-                    #longitude = self.__convertToDegree(parts[4])
-                    longitude = parts[4]
+                    longitude = self.__convertToDegree(parts[4])
                 except:
                     longitude = parts[4]
 
@@ -87,7 +86,8 @@ class GTU7 :
         Returns
         -------
         list
-            a list of formatted GPS GPRMC data ordered by [gps_date, gps_time, latitude, longitude, speed]
+            a list of formatted GPS GPRMC data ordered by [gps_date, gps_time, latitude, longitude, speed].
+            Latitude and longitude are in decimal degrees (negative = South/West).
         """
         
         if not timeout: timeout = self.timeout
@@ -98,8 +98,8 @@ class GTU7 :
             if fake :
                 return [self.__stringifyFakeDate(utime.localtime(time.time())),
                         self.__stringifyFakeTime(utime.localtime(time.time())),
-                        4026.774,
-                        -8902.08,
+                        40.446233,
+                        -89.034667,
                         round(random.uniform(0.0,0.1),3)]
             
             self.buff = str(self.uart.readline())
@@ -141,6 +141,10 @@ class GTU7 :
     
     
     def __convertToDegree(self, ddm) :
+        # NMEA gives position as degrees and decimal minutes: ddmm.mmmm (latitude)
+        # or dddmm.mmmm (longitude). Convert to decimal degrees: dd + mm.mmmm / 60.
+        # Example: 4026.774 -> 40 degrees + 26.774 minutes -> 40.446233
+        ddm = float(ddm)  # NMEA fields arrive as strings; raises ValueError if empty
         degrees = math.floor(ddm / 100)
         minutes = ddm - degrees * 100
         dd = degrees + minutes / 60.0
@@ -189,10 +193,15 @@ class GTU7 :
         # Construct the expected ACK packet    
         ackPacket = bytearray([0xB5, 0x62, 0x05, 0x01, 0x02, 0x00, msg[2], msg[3], 0x00, 0x00])
       
-        # Calculate the checksums THIS IS NOT CALCULATING RIGHT
+        # Calculate the UBX checksum (8-bit Fletcher) over class, id, length and payload.
+        # Keep the running sums in ints and mask to 8 bits so they wrap like the GPS does.
+        ck_a = 0
+        ck_b = 0
         for u in range (2, 8):
-            ackPacket[8] = ackPacket[8] + ackPacket[u]
-            ackPacket[9] = ackPacket[9] + ackPacket[8]
+            ck_a = (ck_a + ackPacket[u]) & 0xFF
+            ck_b = (ck_b + ck_a) & 0xFF
+        ackPacket[8] = ck_a
+        ackPacket[9] = ck_b
        
         while True:
             # Test for success
@@ -201,8 +210,8 @@ class GTU7 :
                 return True
             
             # Timeout if no valid response in 3 seconds
-            if time.ticks_diff(startTime, time.ticks_ms()) > 3000:
-                return false
+            if time.ticks_diff(time.ticks_ms(), startTime) > 3000:
+                return False
             
             # Make sure data is available to read
             if self.uart.any():
@@ -219,14 +228,17 @@ class GTU7 :
         set_reset = bytes([0xB5, 0x62, 0x06, 0x04, 0x04, 0x00, 0xFF, 0x87, 0x00, 0x00, 0x94, 0xF5])
         self.sendUBX(set_reset)
 
-    def setGPS_DynamicMode6(self):
+    def setGPS_DynamicMode6(self, attempts=5):
+        """Put a u-blox compatible GPS into airborne (<1g) mode so it keeps
+        reporting fixes above 12,000 m. Returns True if the GPS acknowledged
+        the change, False after `attempts` tries without an acknowledgement."""
         set_dm6 = bytes([0xB5, 0x62, 0x06, 0x24, 0x24, 0x00, 0xFF, 0xFF, 0x06,
             0x03, 0x00, 0x00, 0x00, 0x00, 0x10, 0x27, 0x00, 0x00,
             0x05, 0x00, 0xFA, 0x00, 0xFA, 0x00, 0x64, 0x00, 0x2C,
             0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
             0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x16, 0xDC])
-        gps_set_success = False
-        
-        while not gps_set_success:
+        for attempt in range(attempts):
             self.sendUBX(set_dm6)
-            gps_set_success = self.getUBX_ACK(set_dm6)
+            if self.getUBX_ACK(set_dm6):
+                return True
+        return False

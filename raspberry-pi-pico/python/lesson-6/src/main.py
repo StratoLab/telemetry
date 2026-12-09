@@ -7,9 +7,10 @@ import os
 
 def init_bmp180():
     """Initialize the BMP-180 Barometric Pressure/Temperature/Altitude Sensor"""
-    bus =  I2C(0,
-               sda=Pin(16),
-               scl=Pin(17),
+    # GP18 (SDA, physical pin 24) and GP19 (SCL, physical pin 25) belong to I2C1.
+    bus =  I2C(1,
+               sda=Pin(18),
+               scl=Pin(19),
                freq=100000)
 
     # Initialize BMP180 with previously defined I2C config
@@ -30,22 +31,28 @@ def init_gtu7():
                 rx=Pin(5))
 
     gtu7 = gpsdriver.GTU7(uart)
-    #gtu7.setGPS_DynamicMode6() #uncomment for high altitude mode. Only works with ublox branded GPS chips.
+
+    # Switch the GPS to airborne mode. In its default mode the GPS stops reporting
+    # positions above 12,000 m, and the balloon flies much higher than that.
+    if gtu7.setGPS_DynamicMode6():
+        print("GPS airborne mode: OK")
+    else:
+        print("GPS airborne mode: NOT CONFIRMED. Do not fly this GPS until a mentor checks it.")
 
     return gtu7
 
 
 def init_sdcard(folder):
     """Initialize SD Card module and mount SD card"""
-    spi = machine.SPI(1,
-                      baudrate=1000000,     # 1 MHz
-                      polarity=0,
-                      phase=0,
-                      bits=8,
-                      firstbit=SPI.MSB,
-                      sck=machine.Pin(10),  # Pico GPIO Pin 10
-                      mosi=machine.Pin(11), # Pico GPIO Pin 11
-                      miso=machine.Pin(12)) # Pico GPIO Pin 12
+    spi = SPI(1,
+              baudrate=1000000,     # 1 MHz
+              polarity=0,
+              phase=0,
+              bits=8,
+              firstbit=SPI.MSB,
+              sck=Pin(10),          # Pico GPIO Pin 10
+              mosi=Pin(11),         # Pico GPIO Pin 11
+              miso=Pin(12))         # Pico GPIO Pin 12
     sd = sdcard.SDCard(spi,Pin(13))
     
     # Mount SD card using sd card library and folder name
@@ -65,9 +72,10 @@ def write_csv_to_sdcard(folder, file_name, dataset, header=None):
         if header:
             dataset = header
             
-        for data in dataset:
-            if data == dataset[-1]:
+        for i, data in enumerate(dataset):
+            if i == len(dataset) - 1:
                 # If last element in the dataset, don't add a comma.
+                # (Compare positions, not values: two readings can have the same value.)
                 csv_out.write('"'+str(data)+'"')
             else:
                 csv_out.write('"'+str(data)+'",')
@@ -128,8 +136,10 @@ if __name__ == "__main__":
         p = bmp180.pressure        # Capture pressure, assign to `p` variable
         altitude = bmp180.altitude # Capture altitude, assign to `altitude` variable
         
-        gpgga = gtu7.gpgga() # Capture NMEA GPGGA GPS data (http://aprs.gids.nl/nmea/#gga)
-        gprmc = gtu7.gprmc() # Capture NMEA GPRMC GPS data (http://aprs.gids.nl/nmea/#rmc)
+        # Capture NMEA GPS data. If the GPS has no fix yet it returns an empty list,
+        # so fall back to blank values instead of crashing the logger.
+        gpgga = gtu7.gpgga() or ['', '', '', '']     # GPGGA (http://aprs.gids.nl/nmea/#gga)
+        gprmc = gtu7.gprmc() or ['', '', '', '', ''] # GPRMC (http://aprs.gids.nl/nmea/#rmc)
         
         # These are the data elements we want to line up with our CSV column headers
         data = [gprmc[0], gprmc[1], gprmc[2], gprmc[3], gprmc[4], gpgga[3], temp, p, altitude]
