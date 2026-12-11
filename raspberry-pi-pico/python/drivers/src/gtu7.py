@@ -193,15 +193,10 @@ class GTU7 :
         # Construct the expected ACK packet    
         ackPacket = bytearray([0xB5, 0x62, 0x05, 0x01, 0x02, 0x00, msg[2], msg[3], 0x00, 0x00])
       
-        # Calculate the UBX checksum (8-bit Fletcher) over class, id, length and payload.
-        # Keep the running sums in ints and mask to 8 bits so they wrap like the GPS does.
-        ck_a = 0
-        ck_b = 0
+        # Calculate the checksums THIS IS NOT CALCULATING RIGHT
         for u in range (2, 8):
-            ck_a = (ck_a + ackPacket[u]) & 0xFF
-            ck_b = (ck_b + ck_a) & 0xFF
-        ackPacket[8] = ck_a
-        ackPacket[9] = ck_b
+            ackPacket[8] = ackPacket[8] + ackPacket[u]
+            ackPacket[9] = ackPacket[9] + ackPacket[8]
        
         while True:
             # Test for success
