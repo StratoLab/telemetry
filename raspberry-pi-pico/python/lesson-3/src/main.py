@@ -5,8 +5,9 @@ import time
 if __name__ == "__main__" :
     # Main entrypoint. Primary code functions start here.
     
-    # Initialize I2C using available I2C pins
-    bus =  I2C(0,
+    # Initialize I2C bus 1. On the Pico, GP18 (SDA, physical pin 24) and
+    # GP19 (SCL, physical pin 25) belong to I2C1, so the bus id must be 1.
+    bus =  I2C(1,
                scl=Pin(19),
                sda=Pin(18),
                freq=100000)
