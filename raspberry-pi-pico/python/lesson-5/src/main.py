@@ -1,5 +1,5 @@
 from machine import Pin, SPI
-from drivers import sdcard
+import sdcard  # Installed from micropython-lib with Thonny (Tools > Manage Packages)
 from time import gmtime
 
 import os

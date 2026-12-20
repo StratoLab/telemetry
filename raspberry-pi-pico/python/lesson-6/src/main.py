@@ -1,5 +1,5 @@
 from machine import Pin, SPI, I2C, UART
-from drivers import sdcard
+import sdcard  # Installed from micropython-lib with Thonny (Tools > Manage Packages)
 from drivers import gtu7 as gpsdriver
 from drivers import bmp180 as bmp180driver
 
