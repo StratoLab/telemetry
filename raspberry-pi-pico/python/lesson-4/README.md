@@ -29,7 +29,7 @@ In addition to the reading below, you can watch this [video](./docs/videos/Lesso
 1. Wire the GT-U7 to the Raspberry Pi Pico.
     GT-U7 Pins | Description | Pi Pico Pins
     ------------ | ----------- | ------------
-    VCC          | (Voltage In): Provides power. Connect to the 5V pin on Pico | 5V (40)
+    VCC          | (Voltage In): Provides power. Connect to the 3.3V pin on Pico | 3.3V (36)
     GND          | (Ground): Connect to the ground pin on Pico | GND (38)
     PPS          | (Pulse Per Second): Assists with synchronization | N/A
     TXD          | (Transmit): Transmission pin used for serial communication | UART1 RX / GP5 (7)
