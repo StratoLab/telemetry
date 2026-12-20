@@ -179,7 +179,8 @@ class GTU7 :
             return ''
 
     def sendUBX(self, msg):
-        self.uart.flush()
+        if hasattr(self.uart, 'flush'):  # UART.flush() only exists in MicroPython 1.20+
+            self.uart.flush()
         self.uart.write(bytes([0xFF]))
         time.sleep_ms(100)
         #for c in msg:
