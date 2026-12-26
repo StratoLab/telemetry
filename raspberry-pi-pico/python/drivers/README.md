@@ -1,14 +1,21 @@
 # Drivers
 
-Drivers are useful extension of modules attached to the Raspberry Pi Pico. In all cases they simplify writing Python code to handle information read, or written to a module without the complexity of managing the complex coded required to do so.
+Drivers are code modules that let MicroPython talk to the modules attached to the Raspberry Pi Pico, without writing the low-level code yourself.
 
-Each lesson with an attached module is paired with a driver (GPS, SD Card, Atmospheric).
+Where possible, StratoLab uses maintained libraries from [micropython-lib](https://github.com/micropython/micropython-lib), MicroPython's official package index. Students install these in Thonny with _Tools > Manage Packages_; Thonny saves them to the `/lib` folder on the Pico. Only drivers with no maintained package live in this folder, and StratoLab maintains them.
 
-## BPM-180 Driver for Raspberry Pi Pico
+| Module | Driver | Source | Install | Import |
+| ------ | ------ | ------ | ------- | ------ |
+| BMP-180 (temperature, pressure) | `bmp180.py` | This folder (StratoLab maintained) | Copy to `/drivers` on the Pico | `from drivers import bmp180` |
+| GT-U7 (GPS) | `gtu7.py` | This folder (written for StratoLab) | Copy to `/drivers` on the Pico | `from drivers import gtu7` |
+| HW-125 (SD card) | `sdcard` | [micropython-lib](https://github.com/micropython/micropython-lib/tree/master/micropython/drivers/storage/sdcard) | Thonny: Manage Packages > `sdcard` | `import sdcard` |
+| SSD1306 (OLED) | `ssd1306` | [micropython-lib](https://github.com/micropython/micropython-lib/tree/master/micropython/drivers/display/ssd1306) | Thonny: Manage Packages > `ssd1306` | `from ssd1306 import SSD1306_I2C` |
 
-This driver was originally found within the [micropython-IMU](https://github.com/micropython-IMU/micropython-bmp180) project, but requires some modification to work with our project. Commenting out `self._bmp_i2c.start()` solves an initialization error, otherwise leaving the driver completely functional for our use case.
+## BMP-180 Driver
 
-## GT-U Driver for Raspberry Pi Pico
+Originally from the [micropython-bmp180](https://github.com/micropython-IMU/micropython-bmp180) project (commit `775d529`, 2018). That project is no longer maintained and no maintained MicroPython package exists for the BMP-180, so StratoLab keeps and maintains this copy. One change from upstream: `self._bmp_i2c.start()` is commented out, because the Pico's hardware `machine.I2C` has no `start()` method.
+
+## GT-U7 Driver
 
 This driver is perhaps less a driver and more a simplification of handling the streaming inputs from the GPS module itself. It was written specifically for this project.
 
@@ -25,15 +32,6 @@ All GPS sentence data can be found at the [NMEA sentence information](http://apr
 | $GPRMC | Position, velocity and time |
 | $GPVTG | Dual ground/water speed |
 
-## SD Card Driver for Raspberry Pi Pico
+## SD Card and SSD1306 Libraries
 
-MicroPython offers a functional driver for a standard SD card module. The steps below can be used to download the latest version of the driver if needed.
-
-1. Download the latest version of the `sdcard.py` driver from [MicroPython](https://github.com/micropython/micropython)
-    1. Navigate to the [MicroPython releases](https://github.com/micropython/micropython/releases/) page.
-    1. Click on the latest release tag (for example, v1.19)
-    1. Click the `/drivers` folder
-    1. Click the `/sdcard` folder
-    1. Click the _Raw_ button in the top right of the file
-    1. Download, or otherwise save the file to your computer as `sdcard.py`
-    1. As an example, here is a direct link to v1.19 of the `sdcard.py` driver: https://raw.githubusercontent.com/micropython/micropython/v1.19/drivers/sdcard/sdcard.py
+Both come from micropython-lib and are updated there. In Thonny, open _Tools > Manage Packages_, search for `sdcard` or `ssd1306`, and choose the result from micropython-lib. To update a library later, reinstall it from the same screen.

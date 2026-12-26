@@ -1,3 +1,9 @@
+# StratoLab maintains this copy (see ../README.md). Origin:
+# https://github.com/micropython-IMU/micropython-bmp180, commit 775d529 (2018-06-04).
+# Upstream is no longer maintained and is not published to micropython-lib.
+# Local change: `self._bmp_i2c.start()` is commented out in __init__, because the
+# Pico's hardware `machine.I2C` has no start() method (only SoftI2C does).
+
 '''
 bmp180 is a micropython module for the Bosch BMP180 sensor. It measures
 temperature as well as pressure, with a high enough resolution to calculate
